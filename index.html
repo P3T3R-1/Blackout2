@@ -1,0 +1,1621 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>BLACKOUT</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        margin: 0;
+        background: #06080f;
+        color: #f2f4f8;
+        font:
+          600 18px "Barlow Condensed",
+          sans-serif;
+        overflow: hidden;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      canvas,
+      #hud,
+      #panel,
+      #pad,
+      #hurt {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      canvas,
+      #pad {
+        touch-action: none;
+      }
+      #panel,
+      .stack {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+      #panel {
+        overflow: auto;
+        justify-content: safe center;
+        padding: 24px 12px;
+        text-align: center;
+        background: radial-gradient(circle at center, #1a0e08cc, #06080ff5 75%);
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(38px, 13vw, 96px);
+        letter-spacing: 0.08em;
+        text-shadow: 0 0 30px #ff6a2b88;
+      }
+      h2 {
+        font-size: 36px;
+      }
+      p,
+      small {
+        color: #adb8cc;
+        max-width: 340px;
+        line-height: 1.35;
+      }
+      small {
+        display: block;
+        font-size: 14px;
+      }
+      #stats,
+      #balance,
+      #code {
+        color: #ff864d;
+        letter-spacing: 0.06em;
+      }
+      button,
+      input {
+        font:
+          700 19px "Barlow Condensed",
+          sans-serif;
+        letter-spacing: 0.09em;
+        border-radius: 6px;
+        padding: 12px;
+        width: min(290px, 86vw);
+        background: #ffffff14;
+        border: 1px solid #ffffff35;
+        color: white;
+        text-align: center;
+      }
+      button {
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button.primary {
+        background: #ff6a2b;
+        color: #1a0800;
+        font-size: 22px;
+      }
+      button:active {
+        transform: scale(0.97);
+      }
+      button:disabled {
+        opacity: 0.42;
+        cursor: default;
+      }
+      input,
+      #code {
+        font-size: 32px;
+        text-transform: uppercase;
+        letter-spacing: 0.26em;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      #code {
+        font-size: 50px;
+      }
+      .row {
+        width: min(360px, 92vw);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        text-align: left;
+        background: #ffffff0b;
+        padding: 9px;
+        border-radius: 8px;
+        gap: 8px;
+      }
+      .row button {
+        width: auto;
+        font-size: 16px;
+      }
+      #hud {
+        pointer-events: none;
+      }
+      #top {
+        display: flex;
+        justify-content: space-between;
+        padding: calc(10px + env(safe-area-inset-top)) 16px;
+        font-size: 23px;
+      }
+      #health,
+      #boss {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        top: calc(14px + env(safe-area-inset-top));
+        width: min(30%, 230px);
+        height: 8px;
+        border-radius: 5px;
+        background: #ffffff26;
+        overflow: hidden;
+      }
+      #boss {
+        top: calc(32px + env(safe-area-inset-top));
+      }
+      #hp,
+      #bh {
+        height: 100%;
+        background: linear-gradient(90deg, #ff6a2b, #ffd166);
+      }
+      #bh {
+        background: #ff3344;
+      }
+      #hurt {
+        background: radial-gradient(ellipse, #0000 40%, #f22b);
+        opacity: 0;
+      }
+      #aim,
+      #mark,
+      #notice,
+      #hint {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+      }
+      #aim {
+        width: 24px;
+        height: 24px;
+        border: 2px solid #fffb;
+        border-radius: 50%;
+        line-height: 19px;
+      }
+      #mark {
+        font-size: 46px;
+      }
+      #notice {
+        top: 26%;
+        width: 95%;
+        font-size: clamp(25px, 6vw, 48px);
+        letter-spacing: 0.1em;
+        text-shadow: 0 2px 9px black;
+      }
+      #hint {
+        top: 70%;
+        background: #050814df;
+        padding: 10px;
+        border-radius: 5px;
+      }
+      #ammo {
+        position: absolute;
+        right: 22px;
+        bottom: 22px;
+        text-align: right;
+        font-size: 27px;
+      }
+      #pad button {
+        position: absolute;
+        border-radius: 50%;
+        background: #111a;
+        touch-action: none;
+        font-size: 16px;
+        padding: 0;
+      }
+      #pad #fire {
+        width: 92px;
+        height: 92px;
+        bottom: 32px;
+        right: 22px;
+        background: #ff6a2b44;
+        border: 3px solid #ff6a2baa;
+      }
+      #pad #jump {
+        width: 68px;
+        height: 68px;
+        bottom: 44px;
+        right: 128px;
+        border: 2px solid #2bd4ffbb;
+      }
+      #pad #swap {
+        width: 84px;
+        height: 40px;
+        bottom: 140px;
+        right: 26px;
+        border-radius: 22px;
+      }
+      #stick {
+        position: absolute;
+        width: 100px;
+        height: 100px;
+        margin: -50px;
+        border-radius: 50%;
+        border: 2px solid #fff5;
+        pointer-events: none;
+      }
+      #knob {
+        position: absolute;
+        inset: 27px;
+        border-radius: 50%;
+        background: #fff6;
+      }
+      #exit {
+        position: absolute;
+        top: calc(58px + env(safe-area-inset-top));
+        right: 12px;
+        width: auto;
+        padding: 6px 10px;
+        font-size: 14px;
+        pointer-events: auto;
+        background: #0007;
+      }
+      @media (max-width: 480px) {
+        #top {
+          font-size: 18px;
+          padding-left: 9px;
+          padding-right: 9px;
+        }
+        #top small {
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="pad" hidden>
+      <div id="stick" hidden><div id="knob"></div></div>
+      <button id="fire"><span id="rounds"></span><br />FIRE</button>
+      <button id="jump">▲<br />JUMP</button><button id="swap">AR-7</button>
+    </div>
+    <div id="hud" hidden>
+      <div id="hurt"></div>
+      <div id="top">
+        <div><span id="wave"></span><small id="left"></small></div>
+        <div style="text-align: right"><span id="points"></span><small>SCORE</small></div>
+      </div>
+      <div id="health"><div id="hp"></div></div>
+      <div id="boss" hidden><div id="bh"></div></div>
+      <div id="aim">•</div>
+      <div id="mark" hidden>×</div>
+      <div id="notice"></div>
+      <div id="hint" hidden>Click to capture mouse</div>
+      <div id="ammo"><span id="count"></span><small id="equipped"></small></div>
+      <button id="exit">LEAVE</button>
+    </div>
+    <div id="panel">
+      <h1 id="title">BLACKOUT</h1>
+      <p id="stats"></p>
+      <div id="main" class="stack">
+        <p id="intro">
+          Survive the waves or challenge a friend.<br />WASD to move · Space to jump · R to reload · Q to
+          swap · Esc to release mouse<br />On touchscreens, move on the left and aim on the right.
+        </p>
+        <button class="primary" id="go">DEPLOY</button>
+        <button id="friends">1V1 WITH A FRIEND</button>
+        <button id="maps">MAP</button><button id="armory">ARMORY</button
+        ><button id="share" hidden>SHARE</button>
+      </div>
+      <div id="lobby" class="stack" hidden>
+        <h2>1V1 · FIRST TO 5</h2>
+        <p id="status" role="status"></p>
+        <div id="code"></div>
+        <button id="create" class="primary">CREATE MATCH</button>
+        <button id="copy" hidden>COPY CODE</button>
+        <input
+          id="joinCode"
+          maxlength="4"
+          placeholder="CODE"
+          aria-label="Match code"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button id="join">JOIN</button><button id="back">BACK</button>
+      </div>
+      <div id="shop" class="stack" hidden>
+        <div id="balance"></div>
+        <div id="items" class="stack"></div>
+        <button id="return">BACK</button>
+      </div>
+    </div>
+    <script async id="peerLib" src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+      (() => {
+        "use strict";
+        const $ = (id) => document.getElementById(id),
+          R = window.THREE;
+        let renderer;
+        try {
+          renderer = new R.WebGLRenderer({ canvas: $("view"), powerPreference: "high-performance" });
+        } catch (e) {
+          $("main").hidden = true;
+          $("stats").textContent = R
+            ? "WebGL unavailable. Enable graphics acceleration and reload."
+            : "Three.js failed to load. Check your connection and reload.";
+          return;
+        }
+        const scene = new R.Scene(),
+          cam = new R.PerspectiveCamera(72, 1, 0.08, 125);
+        scene.add(cam, new R.HemisphereLight(0x9eaaff, 0x151422, 0.92));
+        cam.rotation.order = "YXZ";
+        scene.background = new R.Color();
+        scene.fog = new R.FogExp2();
+        let ratio = Math.min(devicePixelRatio || 1, 1.5);
+        function resize() {
+          renderer.setPixelRatio(ratio);
+          renderer.setSize(innerWidth, innerHeight, false);
+          cam.aspect = innerWidth / innerHeight;
+          cam.updateProjectionMatrix();
+        }
+        onresize = resize;
+        resize();
+        const lights = [-16, 16].map((x) => {
+          const l = new R.PointLight(0xffffff, 2, 55);
+          l.position.set(x, 4, 0);
+          scene.add(l);
+          return l;
+        });
+        const cube = new R.BoxGeometry(),
+          sphere = new R.SphereGeometry(1, 14, 10);
+        const basic = (color) => new R.MeshBasicMaterial({ color }),
+          metal = (color) => new R.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.5 });
+        function mesh(parent, mat, x, y, z, w, h, d, geo = cube) {
+          const m = new R.Mesh(geo, mat);
+          m.position.set(x, y, z);
+          m.scale.set(w, h, d);
+          parent.add(m);
+          return m;
+        }
+        const floorMat = metal(0x10141f),
+          wall = metal(0x151b2b),
+          crate = metal(0x1d2538),
+          orange = basic(0xff6a2b),
+          cyan = basic(0x2bd4ff),
+          red = basic(0xff3030),
+          armor = metal(0x364058);
+        mesh(scene, floorMat, 0, -0.05, 0, 60, 0.1, 60);
+        const grid = new R.GridHelper(60, 60, 0x475476, 0x26304a);
+        grid.position.y = 0.003;
+        scene.add(grid);
+        for (const s of [-1, 1]) {
+          mesh(scene, wall, 0, 3.5, s * 30, 60, 7, 1);
+          mesh(scene, wall, s * 30, 3.5, 0, 1, 7, 60);
+          mesh(scene, orange, 0, 0.4, s * 29.45, 60, 0.12, 0.06);
+          mesh(scene, cyan, s * 29.45, 0.4, 0, 0.06, 0.12, 60);
+        }
+        const gun = new R.Group(),
+          trim = basic(0xff6a2b),
+          flash = new R.PointLight(0xffc27a, 0, 10);
+        cam.add(gun, flash);
+        gun.position.set(0.22, -0.22, -0.5);
+        flash.position.set(0.2, -0.1, -0.8);
+        mesh(gun, armor, 0, 0, 0, 0.1, 0.12, 0.5);
+        mesh(gun, armor, 0, 0.03, -0.4, 0.045, 0.045, 0.4);
+        mesh(gun, trim, 0.051, 0, 0, 0.012, 0.05, 0.3);
+        mesh(gun, armor, 0, -0.12, 0.12, 0.07, 0.16, 0.09);
+        const maps = [
+          ["FOUNDRY", 7, 16, 0x070a14, 0.03, 0x1d2538, 0xff6a2b, 0x2bd4ff, 1],
+          ["REACTOR", 21, 22, 0x04100c, 0.04, 0x16302a, 0x4dff9a, 0xb6ff3d, 3],
+          ["CRIMSON YARD", 5, 12, 0x14060a, 0.025, 0x35161e, 0xff2a55, 0xff9a3d, 5],
+          ["GLACIER", 33, 18, 0x07121c, 0.018, 0x20384d, 0x7fe8ff, 0xffffff, 7],
+          ["THE VOID", 99, 26, 0x0a0414, 0.05, 0x2a1a44, 0xc77dff, 0xff4fa3, 9],
+        ];
+        const world = new R.Group();
+        scene.add(world);
+        let boxes = [];
+        function build(index) {
+          const [, seed, n, bg, fog, color, a, b] = maps[index];
+          let v = seed;
+          function rand() {
+            v = (Math.imul(v, 1664525) + 1013904223) >>> 0;
+            return v / 4294967296;
+          }
+          scene.background.setHex(bg);
+          scene.fog.color.setHex(bg);
+          scene.fog.density = fog;
+          crate.color.setHex(color);
+          orange.color.setHex(a);
+          cyan.color.setHex(b);
+          lights[0].color.setHex(a);
+          lights[1].color.setHex(b);
+          world.clear();
+          boxes = [];
+          for (let i = 0; i < 2000 && boxes.length < n; i++) {
+            const x = rand() * 50 - 25,
+              z = rand() * 50 - 25,
+              w = 1 + rand() * 1.2,
+              d = 1 + rand() * 1.2,
+              h = 1.3 + rand() * 1.3;
+            if (Math.abs(x) < 4 && (Math.abs(z) < 5 || Math.abs(z) > 20)) continue;
+            if (boxes.some((c) => Math.abs(x - c.x) < w + c.w + 1.3 && Math.abs(z - c.z) < d + c.d + 1.3))
+              continue;
+            const m = mesh(world, crate, x, h / 2, z, w * 2, h, d * 2);
+            mesh(
+              world,
+              boxes.length % 2 ? orange : cyan,
+              x,
+              h + 0.015,
+              z,
+              w * 2 + 0.03,
+              0.03,
+              d * 2 + 0.03,
+            );
+            boxes.push({ x, z, w, d, h, m });
+          }
+          world.updateMatrixWorld(true);
+        }
+        // Existing save format and equipment prices.
+        const gear = {};
+        for (const [id, name, damage, delay, size, reload, pellets, spread, price, level, color] of [
+          ["rifle", "AR-7 RIFLE", 14, 0.11, 30, 1.3, 1, 0.004, 0, 1, 0xff6a2b],
+          ["smg", "VIPER SMG", 9, 0.065, 40, 1.4, 1, 0.012, 500, 2, 0x4dff9a],
+          ["rev", "MARSHAL REVOLVER", 48, 0.45, 6, 1.7, 1, 0.002, 800, 3, 0xffd166],
+          ["sg", "HAMMER SHOTGUN", 10, 0.75, 8, 1.8, 8, 0.09, 1200, 4, 0xff2a55],
+          ["tri", "TRIDENT BURST", 15, 0.3, 12, 1.5, 3, 0.015, 1800, 5, 0xc77dff],
+          ["snp", "NEEDLE SNIPER", 70, 0.9, 5, 2, 1, 0.0005, 2500, 6, 0x7fe8ff],
+          ["lmg", "BULLDOG LMG", 12, 0.075, 100, 3, 1, 0.02, 3500, 8, 0xff9a3d],
+          ["arc", "ARC CANNON", 34, 0.17, 20, 1.6, 1, 0.006, 5200, 10, 0x2bd4ff],
+        ])
+          gear[id] = { name, damage, delay, size, reload, pellets, spread, price, level, color };
+        let raw = {},
+          best = 0;
+        const natural = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : 0);
+        try {
+          raw = JSON.parse(localStorage.getItem("bo_sv")) || {};
+          best = natural(+localStorage.getItem("bo_b"));
+        } catch {}
+        const own = [
+          ...new Set([
+            "rifle",
+            ...(Array.isArray(raw.own)
+              ? raw.own.filter((k) => typeof k === "string" && Object.hasOwn(gear, k))
+              : []),
+          ]),
+        ];
+        const sv = {
+          own,
+          eq: own.includes(raw.eq) ? raw.eq : "rifle",
+          bd: natural(raw.bd),
+          xp: natural(raw.xp),
+          map: natural(raw.map),
+        };
+        const level = () => Math.floor(Math.sqrt(sv.xp / 60)) + 1;
+        if (!maps[sv.map] || maps[sv.map][8] > level()) sv.map = 0;
+        function save() {
+          try {
+            localStorage.setItem("bo_sv", JSON.stringify(sv));
+            localStorage.setItem("bo_b", String(best));
+          } catch {}
+        }
+        function refresh() {
+          $("stats").textContent = "LEVEL " + level() + " · " + sv.bd + " BLACK DOLLARS · BEST " + best;
+          const next = maps.find((m) => m[8] > level());
+          $("maps").textContent = "MAP: " + maps[sv.map][0] + (next ? " · NEXT LVL " + next[8] : "");
+        }
+        function page(id) {
+          for (const k of ["main", "shop", "lobby"]) $(k).hidden = k !== id;
+        }
+        $("maps").onclick = () => {
+          do {
+            sv.map = (sv.map + 1) % maps.length;
+          } while (maps[sv.map][8] > level());
+          save();
+          build(sv.map);
+          refresh();
+        };
+        function shop() {
+          page("shop");
+          $("items").replaceChildren();
+          $("balance").textContent = sv.bd + " BLACK DOLLARS";
+          for (const [id, w] of Object.entries(gear)) {
+            const row = document.createElement("div"),
+              btn = document.createElement("button"),
+              has = own.includes(id),
+              locked = w.level > level();
+            row.className = "row";
+            row.innerHTML =
+              "<div>" +
+              w.name +
+              "<small>DMG " +
+              w.damage +
+              (w.pellets > 1 ? " × " + w.pellets : "") +
+              " · MAG " +
+              w.size +
+              "</small></div>";
+            btn.textContent =
+              id === sv.eq ? "EQUIPPED" : has ? "EQUIP" : locked ? "LEVEL " + w.level : w.price + " BD";
+            btn.disabled = id === sv.eq || (!has && (locked || sv.bd < w.price));
+            btn.onclick = () => {
+              if (!own.includes(id)) {
+                if (locked || sv.bd < w.price) return;
+                sv.bd -= w.price;
+                own.push(id);
+              }
+              sv.eq = id;
+              save();
+              refresh();
+              shop();
+            };
+            row.append(btn);
+            $("items").append(row);
+          }
+        }
+        $("armory").onclick = shop;
+        $("return").onclick = () => page("main");
+        let playing = false,
+          duel = false,
+          side = 0,
+          enemy = null,
+          remote = null,
+          net = null,
+          clock = 0,
+          notice = 0,
+          mark = 0,
+          damageFlash = 0;
+        let wave = 0,
+          points = 0,
+          kills = 0,
+          money = 0,
+          queue = 0,
+          spawnTimer = 0,
+          recover = 0,
+          cool = 0,
+          recoil = 0,
+          inventory = {};
+        const p = { x: 0, y: 0, z: 0, yaw: 0, pit: 0, hp: 100, vy: 0, ground: true };
+        const bots = [],
+          orbs = [],
+          fx = [],
+          ray = new R.Raycaster(),
+          clamp = (n, a, b) => Math.max(a, Math.min(n, b));
+        const w = () => gear[sv.eq],
+          mag = () => inventory[sv.eq];
+        let audio;
+        function unlock() {
+          try {
+            audio ??= new (window.AudioContext || window.webkitAudioContext)();
+            audio.resume().catch(() => {});
+          } catch {}
+        }
+        function sound(freq, d = 0.09, end = 60) {
+          if (!audio || audio.state !== "running") return;
+          const t = audio.currentTime,
+            o = audio.createOscillator(),
+            v = audio.createGain();
+          o.type = "triangle";
+          o.frequency.value = freq;
+          o.frequency.exponentialRampToValueAtTime(end, t + d);
+          v.gain.value = 0.1;
+          v.gain.exponentialRampToValueAtTime(0.001, t + d);
+          o.connect(v);
+          v.connect(audio.destination);
+          o.start();
+          o.stop(t + d);
+        }
+        function say(s) {
+          $("notice").textContent = s;
+          notice = 1.6;
+        }
+        function hit() {
+          damageFlash = 1;
+          sound(120, 0.15, 45);
+          try {
+            navigator.vibrate?.(25);
+          } catch {}
+        }
+        function robot(other = false, boss = false) {
+          const g = new R.Group(),
+            parts = [
+              mesh(g, armor, 0, 1, 0, 0.9, 1, 0.55),
+              mesh(g, armor, 0, 0.3, 0, 0.7, 0.6, 0.4),
+              mesh(g, armor, 0, 1.75, 0, 0.26, 0.26, 0.26, sphere),
+            ];
+          mesh(g, other ? cyan : red, 0, 1.78, 0.22, 0.3, 0.07, 0.1);
+          mesh(g, other ? cyan : red, 0, 1.28, 0, 0.93, 0.08, 0.58);
+          if (boss) g.scale.setScalar(2.1);
+          scene.add(g);
+          const hp = boss ? 700 + wave * 60 : 50 + wave * 7,
+            obj = {
+              g,
+              parts,
+              hp,
+              max: hp,
+              boss,
+              other,
+              cd: 1 + Math.random() * 2,
+              phase: Math.random() * 6,
+            };
+          parts.forEach((m, i) => (m.userData = { obj, head: i === 2 }));
+          return obj;
+        }
+        function spark(at, n) {
+          for (let i = 0; i < n && fx.length < 100; i++) {
+            const m = mesh(scene, i % 2 ? orange : cyan, at.x, at.y, at.z, 0.075, 0.075, 0.075);
+            fx.push({
+              m,
+              t: 0.4,
+              v: new R.Vector3(Math.random() * 6 - 3, Math.random() * 5, Math.random() * 6 - 3),
+            });
+          }
+        }
+        function trail(a, b, mat) {
+          const m = mesh(scene, mat, 0, 0, 0, 0.014, 0.014, a.distanceTo(b));
+          m.position.lerpVectors(a, b, 0.5);
+          m.lookAt(b);
+          fx.push({ m, t: 0.05 });
+        }
+        function clear() {
+          for (const b of bots) scene.remove(b.g);
+          for (const a of [...orbs, ...fx]) scene.remove(a.m);
+          bots.length = orbs.length = fx.length = 0;
+          if (enemy) scene.remove(enemy);
+          enemy = remote = null;
+        }
+        function nextWave() {
+          wave++;
+          queue = 3 + wave * 2;
+          spawnTimer = 0;
+          p.hp = Math.min(100, p.hp + 30);
+          if (wave > 1) {
+            const reward = 15 + wave * 5;
+            sv.bd += reward;
+            money += reward;
+            save();
+          }
+          if (wave % 5 === 0) {
+            queue = Math.min(6, wave >> 1);
+            spawnBot(true);
+            say("BOSS WAVE");
+          } else say("WAVE " + wave);
+        }
+        function spawnBot(boss = false) {
+          const b = robot(false, boss),
+            r = boss ? 1 : 0.5;
+          let best = -Infinity;
+          for (let i = 0; i < 48; i++) {
+            const angle = Math.random() * Math.PI * 2,
+              x = Math.sin(angle) * 27,
+              z = Math.cos(angle) * 27;
+            if (boxes.some((c) => Math.abs(x - c.x) < c.w + r && Math.abs(z - c.z) < c.d + r)) continue;
+            const dist = Math.hypot(x - p.x, z - p.z);
+            if (dist > best) {
+              best = dist;
+              b.g.position.set(x, 0, z);
+            }
+            if (dist > 18) break;
+          }
+          if (best < 0) b.g.position.set(0, 0, p.z > 0 ? -27 : 27);
+          bots.push(b);
+        }
+        function kill(b, head) {
+          const old = level(),
+            reward = Math.round(
+              (b.boss ? 400 + wave * 20 : 8 + Math.floor(wave * 1.5)) * (1 + sv.map * 0.25),
+            );
+          kills++;
+          points += (b.boss ? 1500 : 100) + (head ? 60 : 0);
+          sv.xp += b.boss ? 300 : 12;
+          money += reward;
+          sv.bd += reward;
+          spark(b.g.position.clone().setY(b.boss ? 2 : 1), b.boss ? 40 : 18);
+          sound(210, 0.25);
+          if (b.boss) say("BOSS DOWN +" + reward + " BD");
+          else if (head) say("HEADSHOT");
+          if (level() > old) {
+            const bonus = level() * 100;
+            sv.bd += bonus;
+            money += bonus;
+            say("LEVEL " + level() + " +" + bonus + " BD");
+          }
+          scene.remove(b.g);
+          bots.splice(bots.indexOf(b), 1);
+          save();
+        }
+        function offset(o, c) {
+          return [o.x - clamp(o.x, c.x - c.w, c.x + c.w), o.z - clamp(o.z, c.z - c.d, c.z + c.d)];
+        }
+        function collide(o, r) {
+          const edge = 29.5 - r;
+          o.x = clamp(o.x, -edge, edge);
+          o.z = clamp(o.z, -edge, edge);
+          for (const c of boxes) {
+            if (o === p && p.y >= c.h - 1e-6) continue;
+            const [x, z] = offset(o, c),
+              l = Math.hypot(x, z);
+            if (l >= r) continue;
+            if (l > 1e-7) {
+              o.x += x * (r / l - 1);
+              o.z += z * (r / l - 1);
+            } else if (c.w - Math.abs(o.x - c.x) < c.d - Math.abs(o.z - c.z))
+              o.x = c.x + (o.x >= c.x ? 1 : -1) * (c.w + r);
+            else o.z = c.z + (o.z >= c.z ? 1 : -1) * (c.d + r);
+          }
+        }
+        function gravity(dt) {
+          let floor = 0;
+          for (const c of boxes)
+            if (p.y >= c.h - 1e-6 && Math.hypot(...offset(p, c)) < 0.45 - 1e-6)
+              floor = Math.max(floor, c.h);
+          p.y += p.vy * dt - 10 * dt * dt;
+          p.vy -= 20 * dt;
+          p.ground = p.y <= floor;
+          if (p.ground) {
+            p.y = floor;
+            p.vy = 0;
+          }
+        }
+        function jump() {
+          if (playing && p.hp > 0 && p.ground) {
+            p.vy = 8.6;
+            p.ground = false;
+            sound(180, 0.13, 420);
+          }
+        }
+        function refill() {
+          for (const id of own) inventory[id] = { n: gear[id].size, t: 0 };
+        }
+        function equip() {
+          trim.color.setHex(w().color);
+          $("swap").textContent = w().name.split(" ")[0];
+          $("equipped").textContent = w().name;
+        }
+        function swap() {
+          if (!playing || p.hp <= 0 || own.length < 2) return;
+          sv.eq = own[(own.indexOf(sv.eq) + 1) % own.length];
+          equip();
+          save();
+        }
+        function reload() {
+          if (playing && p.hp > 0 && !mag().t && mag().n < w().size) mag().t = w().reload;
+        }
+        function shoot() {
+          if (cool > 0 || mag().t || !mag().n || p.hp <= 0) return;
+          const item = w();
+          mag().n--;
+          cool = item.delay;
+          if (!mag().n) reload();
+          flash.intensity = 2.2;
+          gun.position.z = -0.42;
+          sound(145);
+          const targets = boxes.map((c) => c.m);
+          for (const b of bots) targets.push(...b.parts);
+          if (duel && enemy.visible) targets.push(...enemy.parts);
+          let total = 0;
+          const spread = item.spread + recoil * 0.9;
+          for (let i = 0; i < item.pellets; i++) {
+            ray.setFromCamera(
+              { x: (Math.random() - 0.5) * spread, y: (Math.random() - 0.5) * spread },
+              cam,
+            );
+            ray.far = 90;
+            const h = ray
+              .intersectObjects(targets, false)
+              .find((a) => !a.object.userData.obj || a.object.userData.obj.hp > 0);
+            if (i < 3)
+              trail(
+                new R.Vector3(0.17, -0.2, -1).applyMatrix4(cam.matrixWorld),
+                h ? h.point : ray.ray.at(60, new R.Vector3()),
+                orange,
+              );
+            if (!h) continue;
+            spark(h.point, 2);
+            const { obj, head } = h.object.userData;
+            if (!obj) continue;
+            mark = 0.12;
+            $("mark").style.color = head ? "#f44" : "white";
+            if (!i) sound(head ? 1200 : 800, 0.06, 400);
+            if (obj.other) {
+              total += Math.min(75, Math.round(item.damage * (head ? 3.5 : 1.4)));
+              if (head) say("HEADSHOT");
+            } else {
+              obj.hp -= item.damage * (head ? (obj.boss ? 2 : 3) : 1);
+              if (obj.hp <= 0) kill(obj, head);
+            }
+          }
+          if (duel) attack(total);
+          recoil = Math.min(0.25, recoil + (item.delay > 0.4 ? 0.04 : 0.012));
+          p.pit = clamp(p.pit + (item.delay > 0.4 ? 0.03 : 0.008), -1.2, 1.2);
+        }
+        function solo(dt) {
+          if (queue > 0 && (spawnTimer -= dt) <= 0) {
+            spawnBot();
+            queue--;
+            spawnTimer = 0.8;
+          }
+          if (!queue && !bots.length) nextWave();
+          if (recover > 0) recover -= dt;
+          else p.hp = Math.min(100, p.hp + 12 * dt);
+          for (const b of bots) {
+            const pos = b.g.position,
+              dx = p.x - pos.x,
+              dz = p.z - pos.z,
+              d = Math.hypot(dx, dz) || 1,
+              x = dx / d,
+              z = dz / d;
+            b.g.rotation.y = Math.atan2(x, z);
+            b.phase += dt;
+            const f = d > 13 ? 1 : d < 8 ? -0.6 : 0,
+              s = Math.sin(b.phase * 0.8) * 0.9,
+              v = (2.6 + Math.min(2, wave * 0.12)) * dt;
+            pos.x += (x * f - z * s) * v;
+            pos.z += (z * f + x * s) * v;
+            collide(pos, b.boss ? 1 : 0.5);
+            pos.y = Math.abs(Math.sin(b.phase * 7)) * 0.05;
+            b.g.updateMatrixWorld(true);
+            if ((b.cd -= dt) <= 0 && d < 30) {
+              b.cd = b.boss
+                ? 0.55 + Math.random() * 0.5
+                : Math.max(0.9, 1.9 - wave * 0.07) + Math.random() * 1.2;
+              const m = mesh(scene, red, pos.x, b.boss ? 3 : 1.5, pos.z, 0.13, 0.13, 0.13, sphere);
+              const v = new R.Vector3(
+                p.x + (Math.random() - 0.5) * 1.6,
+                p.y + 1.5 + (Math.random() - 0.5) * 0.8,
+                p.z + (Math.random() - 0.5) * 1.6,
+              )
+                .sub(m.position)
+                .normalize()
+                .multiplyScalar(15 + wave * 0.4);
+              orbs.push({ m, v, t: 4 });
+            }
+          }
+          for (let i = orbs.length - 1; i >= 0; i--) {
+            const o = orbs[i],
+              q = o.m.position;
+            let remove = (o.t -= dt) <= 0;
+            const steps = Math.ceil((o.v.length() * dt) / 0.22);
+            for (let j = 0; j < steps && !remove; j++) {
+              q.addScaledVector(o.v, dt / steps);
+              if (
+                Math.abs(q.x) > 30 ||
+                Math.abs(q.z) > 30 ||
+                q.y < 0 ||
+                boxes.some((c) => q.y < c.h && Math.abs(q.x - c.x) < c.w && Math.abs(q.z - c.z) < c.d)
+              ) {
+                remove = true;
+                break;
+              }
+              if (Math.hypot(q.x - p.x, q.z - p.z) < 0.7 && q.y > p.y + 0.2 && q.y < p.y + 2.1) {
+                remove = true;
+                hit();
+                p.hp -= 9;
+                recover = 4;
+                if (p.hp <= 0) {
+                  best = Math.max(best, points);
+                  save();
+                  finish(
+                    "ELIMINATED",
+                    "Wave " + wave + " · " + kills + " kills · " + points + " points · +" + money + " BD",
+                    true,
+                  );
+                  return;
+                }
+              }
+            }
+            if (remove) {
+              scene.remove(o.m);
+              orbs.splice(i, 1);
+            }
+          }
+        }
+        // One host owns health, respawn times and the first-to-five result.
+        // A life number on every movement and hit prevents stale updates after a respawn.
+        const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789",
+          prefix = "blackout-arena-v3-";
+        const code = () =>
+          Array.from(
+            crypto.getRandomValues(new Uint32Array(4)),
+            (x) => alphabet[x % alphabet.length],
+          ).join("");
+        let hp = [100, 100],
+          lost = [0, 0],
+          revive = [0, 0],
+          lastSend = 0,
+          lastSeen = 0;
+        function closeNet(s = net) {
+          if (!s) return;
+          if (net === s) net = null;
+          clearTimeout(s.timer);
+          try {
+            s.conn?.close();
+          } catch {}
+          try {
+            s.peer?.destroy();
+          } catch {}
+        }
+        function lobby(text = "Create a match, or enter your friend’s four-character code.") {
+          $("code").textContent = "";
+          $("copy").hidden = true;
+          $("status").textContent = text;
+          for (const id of ["create", "join", "joinCode"]) $(id).disabled = false;
+          $("back").textContent = "BACK";
+        }
+        function fail(s, msg) {
+          if (!s || s !== net) return;
+          closeNet(s);
+          if (duel) finish("DISCONNECTED", msg);
+          else lobby(msg);
+        }
+        function send(data) {
+          const s = net;
+          if (!s?.conn?.open) {
+            fail(s, "Connection closed.");
+            return false;
+          }
+          try {
+            s.conn.send(data);
+            return true;
+          } catch {
+            fail(s, "Connection lost.");
+            return false;
+          }
+        }
+        function connect(host, id, retry = 0) {
+          if (net || playing) return;
+          unlock();
+          if (!window.Peer) {
+            if (document.readyState === "complete") {
+              lobby("PeerJS did not load. Check your connection and reload.");
+              return;
+            }
+            const pending = (net = { phase: "loading" });
+            for (const k of ["create", "join", "joinCode"]) $(k).disabled = true;
+            $("status").textContent = "Loading multiplayer…";
+            $("back").textContent = "CANCEL";
+            pending.timer = setTimeout(
+              () => fail(pending, "Multiplayer failed to load. Reload and try again."),
+              15000,
+            );
+            window.addEventListener(
+              "load",
+              () => {
+                if (net === pending) {
+                  closeNet();
+                  connect(host, id, retry);
+                }
+              },
+              { once: true },
+            );
+            return;
+          }
+          const s = (net = { host, id, conn: null, phase: "starting" });
+          for (const k of ["create", "join", "joinCode"]) $(k).disabled = true;
+          $("status").textContent = host ? "Creating match…" : "Joining " + id + "…";
+          $("back").textContent = "CANCEL";
+          function timeout() {
+            clearTimeout(s.timer);
+            s.timer = setTimeout(() => fail(s, "Connection timed out. Try another network."), 25000);
+          }
+          timeout();
+          try {
+            s.peer = host ? new Peer(prefix + id) : new Peer();
+          } catch {
+            fail(s, "Could not start WebRTC.");
+            return;
+          }
+          const peer = s.peer;
+          peer.on("error", (e) => {
+            if (net !== s || s.phase === "ending") return;
+            if (host && e.type === "unavailable-id" && retry < 5) {
+              closeNet();
+              connect(true, code(), retry + 1);
+              return;
+            }
+            if (duel && s.conn?.open) return;
+            fail(
+              s,
+              e.type === "peer-unavailable"
+                ? "Match not found. Check the code and the host’s connection."
+                : "Lobby error (" + e.type + "). Try again.",
+            );
+          });
+          peer.on("disconnected", () => {
+            if (net === s && !duel && s.phase !== "ending") fail(s, "Lobby disconnected. Try again.");
+          });
+          peer.on("open", () => {
+            if (net !== s) return;
+            if (host) {
+              if (s.conn) return;
+              clearTimeout(s.timer);
+              $("code").textContent = id;
+              $("copy").hidden = false;
+              $("status").textContent = "Send this code to your friend. Keep this page open.";
+            } else {
+              try {
+                attach(
+                  peer.connect(prefix + id, {
+                    label: "blackout-v3",
+                    serialization: "json",
+                    reliable: true,
+                  }),
+                );
+              } catch {
+                fail(s, "Unable to contact the host.");
+              }
+            }
+          });
+          peer.on("connection", (c) => {
+            if (net !== s || !host || s.conn || c.label !== "blackout-v3") {
+              c.on("error", () => {});
+              c.on("open", () => {
+                try {
+                  c.send({ t: "full" });
+                } catch {}
+                setTimeout(() => c.close(), 500);
+              });
+              return;
+            }
+            $("status").textContent = "Friend found. Connecting…";
+            attach(c);
+          });
+          function attach(c) {
+            if (!c) {
+              fail(s, "Match could not be opened.");
+              return;
+            }
+            s.conn = c;
+            s.phase = "joining";
+            timeout();
+            const closed = () => {
+              if (net === s && s.phase !== "ending") fail(s, "Your friend disconnected.");
+            };
+            c.on("close", closed);
+            c.on("error", closed);
+            c.on("open", () => {
+              if (net === s && !host) send({ t: "join" });
+            });
+            c.on("data", (d) => {
+              if (net !== s || !d || typeof d.t !== "string") return;
+              if (s.phase === "ending") {
+                if (d.t === "ack") closeNet(s);
+                return;
+              }
+              if (s.phase === "joining") {
+                if (!host && d.t === "full") {
+                  fail(s, "This match is full.");
+                  return;
+                }
+                if (host && d.t === "join") {
+                  if (!send({ t: "ready" })) return;
+                } else if (host || d.t !== "ready") return;
+                clearTimeout(s.timer);
+                s.phase = "playing";
+                start(true, host ? 0 : 1);
+                return;
+              }
+              if (!duel) return;
+              lastSeen = performance.now();
+              if (d.t === "leave") {
+                fail(s, "Your friend left the match.");
+                return;
+              }
+              if (
+                d.t === "move" &&
+                [d.x, d.y, d.z, d.yaw, d.pit].every(Number.isFinite) &&
+                d.life === lost[1 - side] &&
+                hp[1 - side] > 0
+              ) {
+                remote = {
+                  x: clamp(d.x, -29, 29),
+                  y: clamp(d.y, 0, 5),
+                  z: clamp(d.z, -29, 29),
+                  yaw: d.yaw % (2 * Math.PI),
+                  pit: clamp(d.pit, -1.2, 1.2),
+                };
+                if (!enemy.visible) enemy.position.set(remote.x, remote.y, remote.z);
+              }
+              if (d.t === "shot" && d.life === lost[1 - side] && hp[1 - side] > 0) {
+                if (remote && enemy.visible) {
+                  const a = enemy.position.clone();
+                  a.y += 1.5;
+                  const v = new R.Vector3(0, 0, -1).applyEuler(
+                    new R.Euler(remote.pit, remote.yaw, 0, "YXZ"),
+                  );
+                  trail(a, a.clone().addScaledVector(v, 40), cyan);
+                  sound(115);
+                }
+                if (host) resolveHit(1, d);
+              }
+              if (
+                !host &&
+                d.t === "score" &&
+                Array.isArray(d.hp) &&
+                d.hp.length === 2 &&
+                d.hp.every((v) => Number.isInteger(v) && v >= 0 && v <= 100) &&
+                Array.isArray(d.lost) &&
+                d.lost.length === 2 &&
+                d.lost.every((v, i) => Number.isInteger(v) && v >= lost[i] && v <= 5)
+              ) {
+                if (d.lost.includes(5)) send({ t: "ack" });
+                if (net === s) applyScore(d.hp, d.lost);
+              }
+            });
+          }
+        }
+        function applyScore(h, l) {
+          const old = hp,
+            prev = lost;
+          hp = h;
+          lost = l;
+          points = lost[1 - side] * 100;
+          if (h[side] < old[side]) hit();
+          if (!h[side] && old[side]) {
+            resetInput();
+            say("ELIMINATED");
+          }
+          if (h[side] && !old[side]) {
+            spawn();
+            say("GO");
+          }
+          p.hp = h[side];
+          if (!h[1 - side]) {
+            remote = null;
+            enemy.visible = false;
+          }
+          if (l[1 - side] > prev[1 - side]) say("ELIMINATION");
+          if (l.includes(5)) {
+            const s = net;
+            s.phase = "ending";
+            clearTimeout(s.timer);
+            s.timer = setTimeout(() => closeNet(s), 1500);
+            finish(
+              l[side] === 5 ? "DEFEAT" : "VICTORY",
+              "Final score " + l[1 - side] + " : " + l[side],
+              false,
+              true,
+            );
+          }
+        }
+        function publish(h, l) {
+          if (send({ t: "score", hp: h, lost: l })) applyScore(h, l);
+        }
+        function resolveHit(who, d) {
+          const target = 1 - who;
+          if (
+            !hp[who] ||
+            !hp[target] ||
+            d.target !== lost[target] ||
+            d.life !== lost[who] ||
+            !Number.isInteger(d.amount) ||
+            d.amount < 1 ||
+            d.amount > 280
+          )
+            return;
+          const h = hp.slice(),
+            l = lost.slice();
+          h[target] = Math.max(0, h[target] - d.amount);
+          if (!h[target]) {
+            l[target]++;
+            revive[target] = performance.now() + 2500;
+          }
+          publish(h, l);
+        }
+        function attack(amount) {
+          const d = { t: "shot", life: lost[side], target: lost[1 - side], amount };
+          if (send(d) && side === 0) resolveHit(0, d);
+        }
+        function network(dt) {
+          const now = performance.now();
+          if (now - lastSeen > 20000) {
+            fail(net, "Connection timed out.");
+            return;
+          }
+          if (side === 0)
+            for (let i = 0; i < 2; i++)
+              if (!hp[i] && now >= revive[i]) {
+                const h = hp.slice();
+                h[i] = 100;
+                publish(h, lost.slice());
+                if (!duel) return;
+              }
+          if (now - lastSend >= 33) {
+            lastSend = now;
+            if (!send({ t: "move", life: lost[side], x: p.x, y: p.y, z: p.z, yaw: p.yaw, pit: p.pit }))
+              return;
+          }
+          if (remote && hp[1 - side]) {
+            const k = 1 - Math.exp(-18 * dt);
+            for (const a of ["x", "y", "z"]) enemy.position[a] += (remote[a] - enemy.position[a]) * k;
+            enemy.rotation.y = remote.yaw + Math.PI;
+            enemy.visible = true;
+            enemy.updateMatrixWorld(true);
+          }
+        }
+        $("friends").onclick = () => {
+          closeNet();
+          page("lobby");
+          $("joinCode").value = "";
+          lobby();
+        };
+        $("back").onclick = () => {
+          if (net) {
+            closeNet();
+            lobby();
+          } else page("main");
+        };
+        $("create").onclick = () => connect(true, code());
+        $("join").onclick = () => {
+          const id = $("joinCode").value.trim().toUpperCase();
+          if (id.length !== 4 || ![...id].every((c) => alphabet.includes(c))) {
+            lobby("Enter the four characters shown on the host’s screen.");
+            return;
+          }
+          connect(false, id);
+        };
+        $("joinCode").onkeydown = (e) => {
+          if (e.key === "Enter") $("join").click();
+        };
+        $("copy").onclick = async () => {
+          const s = net;
+          if (!s) return;
+          try {
+            await navigator.clipboard.writeText(s.id);
+            if (net === s) $("status").textContent = "Code copied. Waiting for your friend…";
+          } catch {
+            if (net === s) $("status").textContent = "Select and copy the code above.";
+          }
+        };
+        // Input state is cleared on blur, pointer cancellation and match transitions.
+        const keys = new Set(),
+          view = $("view"),
+          pad = $("pad");
+        let touch = !matchMedia("(pointer:fine) and (hover:hover)").matches,
+          joy = null,
+          look = null,
+          fireId = null,
+          mouseDown = false,
+          tapPending = false,
+          dx = 0,
+          dz = 0,
+          drag = false;
+        function resetInput() {
+          keys.clear();
+          joy = look = fireId = null;
+          mouseDown = tapPending = false;
+          dx = dz = 0;
+          $("stick").hidden = true;
+          $("knob").style.transform = "";
+        }
+        function showInput() {
+          pad.hidden = !playing || !touch;
+          $("ammo").hidden = touch;
+          $("hint").hidden = touch || !playing || document.pointerLockElement === view;
+          $("hint").textContent = drag ? "Drag to aim · Hold F to fire" : "Click to capture mouse";
+        }
+        function lock() {
+          if (!playing || touch || document.pointerLockElement === view || drag) return;
+          const fallback = () => {
+            drag = true;
+            showInput();
+          };
+          try {
+            if (!view.requestPointerLock) return fallback();
+            view.requestPointerLock()?.catch(fallback);
+          } catch {
+            fallback();
+          }
+        }
+        document.onpointerlockerror = () => {
+          drag = true;
+          showInput();
+        };
+        document.onpointerlockchange = () => {
+          mouseDown = false;
+          showInput();
+        };
+        view.onmousedown = (e) => {
+          if (!playing || touch || e.button !== 0) return;
+          unlock();
+          if (document.pointerLockElement === view) mouseDown = tapPending = true;
+          else lock();
+        };
+        addEventListener("mouseup", () => (mouseDown = false));
+        function aim(x, y, s) {
+          if (playing && p.hp > 0) {
+            p.yaw -= x * s;
+            p.pit = clamp(p.pit - y * s, -1.2, 1.2);
+          }
+        }
+        addEventListener("mousemove", (e) => {
+          if (document.pointerLockElement === view || (drag && e.buttons === 1 && !touch))
+            aim(e.movementX, e.movementY, 0.0022);
+        });
+        addEventListener("keydown", (e) => {
+          if (!playing || e.ctrlKey || e.altKey || e.metaKey) return;
+          if (e.code === "Space") e.preventDefault();
+          if (e.repeat) return;
+          keys.add(e.code);
+          if (e.code === "Space") jump();
+          if (e.code === "KeyR") reload();
+          if (e.code === "KeyQ") swap();
+        });
+        addEventListener("keyup", (e) => keys.delete(e.code));
+        addEventListener("blur", resetInput);
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) resetInput();
+        });
+        addEventListener(
+          "pointerdown",
+          (e) => {
+            if (e.pointerType === "touch" && !touch) {
+              resetInput();
+              touch = true;
+              showInput();
+            }
+            if (e.pointerType === "mouse" && touch && matchMedia("(any-pointer:fine)").matches) {
+              resetInput();
+              touch = false;
+              showInput();
+            }
+          },
+          true,
+        );
+        pad.onpointerdown = (e) => {
+          if (!playing || p.hp <= 0) return;
+          e.preventDefault();
+          unlock();
+          const id = e.pointerId,
+            x = e.clientX,
+            y = e.clientY;
+          pad.setPointerCapture(id);
+          if (e.target.closest("#fire")) {
+            fireId = id;
+            tapPending = true;
+            return;
+          }
+          if (e.target.closest("#swap")) return swap();
+          if (e.target.closest("#jump")) return jump();
+          if (x < innerWidth * 0.46 && !joy) {
+            joy = { id, x, y };
+            $("stick").hidden = false;
+            $("stick").style.left = x + "px";
+            $("stick").style.top = y + "px";
+          } else if (!look) look = { id, x, y };
+        };
+        pad.onpointermove = (e) => {
+          const x = e.clientX,
+            y = e.clientY;
+          if (joy?.id === e.pointerId) {
+            const a = x - joy.x,
+              b = y - joy.y,
+              n = Math.max(50, Math.hypot(a, b));
+            dx = a / n;
+            dz = -b / n;
+            $("knob").style.transform = "translate(" + dx * 50 + "px," + -dz * 50 + "px)";
+          }
+          if (look?.id === e.pointerId) {
+            aim(x - look.x, y - look.y, 0.0052);
+            look.x = x;
+            look.y = y;
+          }
+        };
+        pad.onpointerup =
+          pad.onpointercancel =
+          pad.onlostpointercapture =
+            (e) => {
+              if (e.pointerId === fireId) fireId = null;
+              if (e.pointerId === look?.id) look = null;
+              if (e.pointerId === joy?.id) {
+                joy = null;
+                dx = dz = 0;
+                $("stick").hidden = true;
+                $("knob").style.transform = "";
+              }
+            };
+        function spawn() {
+          Object.assign(p, {
+            x: 0,
+            y: 0,
+            z: duel ? (side ? 25 : -25) : 0,
+            yaw: duel && !side ? Math.PI : 0,
+            pit: 0,
+            vy: 0,
+            ground: true,
+            hp: 100,
+          });
+          cool = recoil = recover = 0;
+          refill();
+          resetInput();
+        }
+        function start(online, index) {
+          $("title").style.fontSize = "";
+          clear();
+          duel = online;
+          side = index;
+          playing = true;
+          wave = queue = points = kills = money = 0;
+          notice = mark = damageFlash = 0;
+          hp = [100, 100];
+          lost = [0, 0];
+          revive = [0, 0];
+          lastSend = 0;
+          lastSeen = performance.now();
+          build(duel ? 0 : sv.map);
+          spawn();
+          equip();
+          gun.position.z = -0.5;
+          flash.intensity = 0;
+          if (duel) {
+            const bot = robot(true);
+            enemy = bot.g;
+            enemy.parts = bot.parts;
+            enemy.visible = false;
+            say("FIRST TO 5");
+          } else nextWave();
+          $("panel").hidden = true;
+          $("hud").hidden = false;
+          showInput();
+          hud();
+          if (!duel) lock();
+        }
+        $("go").onclick = () => {
+          unlock();
+          closeNet();
+          start(false, 0);
+        };
+        let shareText = "";
+        function finish(title, details, share = false, keep = false) {
+          playing = false;
+          duel = false;
+          resetInput();
+          if (!keep) closeNet();
+          if (document.pointerLockElement) document.exitPointerLock();
+          $("hud").hidden = true;
+          pad.hidden = true;
+          $("panel").hidden = false;
+          page("main");
+          $("title").textContent = title;
+          $("title").style.fontSize = title.length > 9 ? "clamp(22px,8vw,72px)" : "";
+          $("intro").textContent = details;
+          $("share").hidden = !share;
+          $("share").textContent = "SHARE";
+          $("go").textContent = "SOLO DEPLOY";
+          shareText = "BLACKOUT · " + details;
+          refresh();
+          clear();
+          build(sv.map);
+        }
+        $("share").onclick = async () => {
+          try {
+            if (navigator.share) await navigator.share({ text: shareText });
+            else {
+              await navigator.clipboard.writeText(shareText);
+              $("share").textContent = "COPIED";
+            }
+          } catch (e) {
+            if (e.name !== "AbortError") $("share").textContent = "SHARING UNAVAILABLE";
+          }
+        };
+        $("exit").onclick = () => {
+          if (duel) send({ t: "leave" });
+          if (playing) finish("BLACKOUT", "Match ended.");
+        };
+        addEventListener("pagehide", () => {
+          if (duel) finish("BLACKOUT", "Match closed.");
+          else {
+            closeNet();
+            if (!$("lobby").hidden) lobby();
+          }
+        });
+        function writeText(id, v) {
+          const el = $(id);
+          if (el.textContent !== String(v)) el.textContent = v;
+        }
+        function hud() {
+          writeText("wave", duel ? "YOU " + lost[1 - side] + " : " + lost[side] : "WAVE " + wave);
+          writeText("left", duel ? "FIRST TO 5" : "SENTINELS " + (queue + bots.length));
+          writeText("points", points);
+          $("hp").style.width = clamp(p.hp, 0, 100) + "%";
+          writeText("rounds", mag().t ? "…" : mag().n);
+          writeText("count", mag().t ? "RELOADING" : mag().n + " / " + w().size);
+          const boss = bots.find((b) => b.boss);
+          $("boss").hidden = !boss;
+          if (boss) $("bh").style.width = (boss.hp / boss.max) * 100 + "%";
+          $("notice").style.opacity = clamp(notice / 0.5, 0, 1);
+          $("hurt").style.opacity = damageFlash;
+          $("mark").hidden = mark <= 0;
+        }
+        function tick(dt) {
+          clock += dt;
+          if (!playing) {
+            cam.position.set(Math.cos(clock * 0.15) * 22, 7, Math.sin(clock * 0.15) * 22);
+            cam.lookAt(0, 1, 0);
+            return;
+          }
+          if (duel) network(dt);
+          else solo(dt);
+          if (!playing) return;
+          notice -= dt;
+          mark -= dt;
+          damageFlash = Math.max(0, damageFlash - dt * 1.8);
+          cool -= dt;
+          recoil = Math.max(0, recoil - dt * 0.05);
+          flash.intensity = Math.max(0, flash.intensity - dt * 30);
+          gun.position.z += (-0.5 - gun.position.z) * Math.min(1, dt * 20);
+          if (mag().t > 0) {
+            mag().t = Math.max(0, mag().t - dt);
+            if (!mag().t) mag().n = w().size;
+          }
+          const f = dz + Number(keys.has("KeyW")) - Number(keys.has("KeyS")),
+            r = dx + Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
+          const n = Math.hypot(f, r),
+            v = (6 * dt) / Math.max(1, n),
+            a = Math.sin(p.yaw),
+            b = Math.cos(p.yaw);
+          if (p.hp > 0) {
+            p.x += (b * r - a * f) * v;
+            p.z -= (b * f + a * r) * v;
+            collide(p, 0.45);
+            gravity(dt);
+          }
+          cam.position.set(
+            p.x,
+            p.y + 1.6 + (p.ground ? 0.025 * Math.sin(clock * 10) * Math.min(1, n) : 0),
+            p.z,
+          );
+          cam.rotation.set(p.pit, p.yaw, 0, "YXZ");
+          cam.updateMatrixWorld(true);
+          if (tapPending || mouseDown || fireId !== null || keys.has("KeyF")) shoot();
+          tapPending = false;
+          if (!playing) return;
+          for (let i = fx.length - 1; i >= 0; i--) {
+            const e = fx[i];
+            if (e.v) {
+              e.v.y -= 14 * dt;
+              e.m.position.addScaledVector(e.v, dt);
+            }
+            if ((e.t -= dt) <= 0) {
+              scene.remove(e.m);
+              fx.splice(i, 1);
+            }
+          }
+          hud();
+        }
+        let last = 0,
+          avg = 0.016,
+          check = 0;
+        function frame(now) {
+          const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+          last = now;
+          avg += (dt - avg) * 0.05;
+          check += dt;
+          if (check > 2) {
+            check = 0;
+            if (avg > 0.028 && ratio > 0.75) {
+              ratio = Math.max(0.75, ratio - 0.2);
+              resize();
+            }
+          }
+          tick(dt);
+          renderer.render(scene, cam);
+          requestAnimationFrame(frame);
+        }
+        build(sv.map);
+        refresh();
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>
